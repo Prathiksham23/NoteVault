@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import String, func
+from sqlalchemy import String, and_, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -9,6 +9,11 @@ from app.database import Base
 if TYPE_CHECKING:
     from app.models.note import Note
     from app.models.tag import Tag
+
+
+def _note():
+    from app.models.note import Note
+    return Note
 
 
 class User(Base):
@@ -23,10 +28,24 @@ class User(Base):
     bio: Mapped[str | None] = mapped_column(String(255))
 
     notes: Mapped[list["Note"]] = relationship(
-        back_populates="user", cascade="all, delete-orphan"
+        back_populates="user",
+        cascade="all, delete-orphan"
     )
+
+    # Read-only view of active notes only.
+    # Keep notes unfiltered for delete-orphan cascade.
+    active_notes: Mapped[list["Note"]] = relationship(
+        "Note",
+        primaryjoin=lambda: and_(
+            User.id == _note().user_id,
+            _note().deleted_at.is_(None),
+        ),
+        viewonly=True,
+    )
+
     tags: Mapped[list["Tag"]] = relationship(
-        back_populates="user", cascade="all, delete-orphan"
+        back_populates="user",
+        cascade="all, delete-orphan"
     )
 
     def __repr__(self) -> str:
