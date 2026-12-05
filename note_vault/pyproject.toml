@@ -3,9 +3,7 @@ name = "note-vault"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
-authors = [
-    { name = "Prathiksha M", email = "prathiksha2316@gmail.com" }
-]
+
 requires-python = ">=3.14"
 dependencies = [
     "alembic>=1.20.1",
