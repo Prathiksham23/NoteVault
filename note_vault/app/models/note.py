@@ -27,6 +27,9 @@ class Note(Base):
         server_default=func.now(), onupdate=func.now()
     )
 
+    # NULL = active note, timestamp (UTC) = note is in the trash
+    deleted_at: Mapped[datetime | None] = mapped_column(index=True)
+
     user: Mapped["User"] = relationship(back_populates="notes")
 
     tags: Mapped[list["Tag"]] = relationship(

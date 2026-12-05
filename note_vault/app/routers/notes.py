@@ -2,7 +2,7 @@ from fastapi import APIRouter, status
 
 from app.core.deps import CurrentUser
 from app.database import SessionDep
-from app.schemas import NoteCreate, NoteRead, NoteUpdate
+from app.schemas import NoteCreate, NoteRead, NoteTrashRead, NoteUpdate
 from app.services import note_service
 
 
@@ -27,7 +27,7 @@ def create_note(
     return note_service.create_note(db, user, payload)
 
 
-# R - READ ALL
+# R - READ ALL (active only)
 @router.get(
     "",
     response_model=list[NoteRead]
@@ -37,6 +37,32 @@ def list_notes(
     user: CurrentUser
 ):
     return note_service.list_notes(db, user)
+
+
+# ---- TRASH ROUTES: must be declared BEFORE "/{note_id}" ----
+# Otherwise FastAPI matches "/notes/trash" to "/{note_id}" and fails
+# trying to parse "trash" as an int.
+
+@router.get(
+    "/trash",
+    response_model=list[NoteTrashRead]
+)
+def list_trash(
+    db: SessionDep,
+    user: CurrentUser
+):
+    return note_service.list_trash(db, user)
+
+
+@router.delete(
+    "/trash",
+    status_code=status.HTTP_204_NO_CONTENT
+)
+def empty_trash(
+    db: SessionDep,
+    user: CurrentUser
+) -> None:
+    note_service.empty_trash(db, user)
 
 
 # R - READ ONE
@@ -68,7 +94,7 @@ def update_note(
     )
 
 
-# D - DELETE
+# D - SOFT DELETE
 @router.delete(
     "/{note_id}",
     status_code=status.HTTP_204_NO_CONTENT
@@ -79,3 +105,29 @@ def delete_note(
     user: CurrentUser
 ) -> None:
     note_service.delete_note(db, user, note_id)
+
+
+# RESTORE
+@router.post(
+    "/{note_id}/restore",
+    response_model=NoteRead
+)
+def restore_note(
+    note_id: int,
+    db: SessionDep,
+    user: CurrentUser
+):
+    return note_service.restore_note(db, user, note_id)
+
+
+# PERMANENT DELETE
+@router.delete(
+    "/{note_id}/permanent",
+    status_code=status.HTTP_204_NO_CONTENT
+)
+def permanently_delete_note(
+    note_id: int,
+    db: SessionDep,
+    user: CurrentUser
+) -> None:
+    note_service.permanently_delete_note(db, user, note_id)
